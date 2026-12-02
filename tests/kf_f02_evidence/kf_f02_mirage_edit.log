@@ -1,0 +1,44 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.2, pytest-8.3.4, pluggy-1.7.0 -- /workspace/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /workspace
+configfile: pytest.ini
+plugins: anyio-4.16.0
+collecting ... collected 4 items
+
+tests/kf_f02_mirage_edit.py::test_sealed_curve_payload_carries_explicit_freeze_flag PASSED [ 25%]
+tests/kf_f02_mirage_edit.py::test_sealed_firing_board_reflects_freeze_not_editable_green PASSED [ 50%]
+tests/kf_f02_mirage_edit.py::test_curve_page_disables_point_write_when_sealed PASSED [ 75%]
+tests/kf_f02_mirage_edit.py::test_freeze_driven_by_seal_stamp_not_thermo_stub PASSED [100%]
+
+=============================== warnings summary ===============================
+.venv/lib/python3.11/site-packages/starlette/testclient.py:40
+  /workspace/.venv/lib/python3.11/site-packages/starlette/testclient.py:40: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+tests/kf_f02_mirage_edit.py::test_sealed_curve_payload_carries_explicit_freeze_flag
+tests/kf_f02_mirage_edit.py::test_sealed_curve_payload_carries_explicit_freeze_flag
+tests/kf_f02_mirage_edit.py::test_sealed_firing_board_reflects_freeze_not_editable_green
+tests/kf_f02_mirage_edit.py::test_freeze_driven_by_seal_stamp_not_thermo_stub
+  /workspace/app.py:44: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+tests/kf_f02_mirage_edit.py::test_sealed_curve_payload_carries_explicit_freeze_flag
+tests/kf_f02_mirage_edit.py::test_sealed_curve_payload_carries_explicit_freeze_flag
+tests/kf_f02_mirage_edit.py::test_sealed_firing_board_reflects_freeze_not_editable_green
+tests/kf_f02_mirage_edit.py::test_freeze_driven_by_seal_stamp_not_thermo_stub
+  /workspace/.venv/lib/python3.11/site-packages/fastapi/applications.py:4495: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    return self.router.on_event(event_type)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 4 passed, 9 warnings in 3.37s =========================

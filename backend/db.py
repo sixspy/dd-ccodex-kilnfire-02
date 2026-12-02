@@ -22,10 +22,72 @@ def db_path() -> Path:
 def connect() -> sqlite3.Connection:
     path = db_path()
     path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(str(path), check_same_thread=False)
+    conn = sqlite3.connect(str(path), check_same_thread=False, timeout=30.0)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys=ON")
+    # WAL：读者不阻写者、单写者语义保留；配合 busy_timeout 让争用请求排队而非即刻报错
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA busy_timeout=30000")
     return conn
+
+
+# kilnfire-02 · 封存后禁改测温点（甲路径）：
+#   freeze_guard 触发器是 DB 级兜底闸——任何对已封存窑次正式测温点册的
+#   INSERT/UPDATE/DELETE 一律 ABORT，整条写事务回滚，正式册零脏行。
+#   point_version_touch 在同事务内推进测温点版本，供封存代次×点版本联查。
+_FREEZE_TRIGGERS = """
+DROP TRIGGER IF EXISTS trg_curve_points_bump_version;
+CREATE TRIGGER IF NOT EXISTS trg_curve_points_freeze_ins
+BEFORE INSERT ON curve_points
+WHEN EXISTS (SELECT 1 FROM firings f WHERE f.id=NEW.firing_id AND f.sealed=1)
+BEGIN
+  SELECT RAISE(ABORT, 'curve-frozen: sealed firing rejects point insert');
+END;
+CREATE TRIGGER IF NOT EXISTS trg_curve_points_freeze_upd
+BEFORE UPDATE ON curve_points
+WHEN EXISTS (SELECT 1 FROM firings f WHERE f.id=NEW.firing_id AND f.sealed=1)
+BEGIN
+  SELECT RAISE(ABORT, 'curve-frozen: sealed firing rejects point update');
+END;
+CREATE TRIGGER IF NOT EXISTS trg_curve_points_freeze_del
+BEFORE DELETE ON curve_points
+WHEN EXISTS (SELECT 1 FROM firings f WHERE f.id=OLD.firing_id AND f.sealed=1)
+BEGIN
+  SELECT RAISE(ABORT, 'curve-frozen: sealed firing rejects point delete');
+END;
+CREATE TRIGGER IF NOT EXISTS trg_curve_points_bump_version_ins
+AFTER INSERT ON curve_points
+BEGIN
+  UPDATE firings SET point_version=point_version+1 WHERE id=NEW.firing_id;
+END;
+CREATE TRIGGER IF NOT EXISTS trg_curve_points_bump_version_upd
+AFTER UPDATE ON curve_points
+BEGIN
+  UPDATE firings SET point_version=point_version+1 WHERE id=NEW.firing_id;
+END;
+CREATE TRIGGER IF NOT EXISTS trg_curve_points_bump_version_del
+AFTER DELETE ON curve_points
+BEGIN
+  UPDATE firings SET point_version=point_version+1 WHERE id=OLD.firing_id;
+END;
+"""
+
+
+def _migrate_columns(c: sqlite3.Connection) -> None:
+    """轻迁移：老库补 kilnfire-02 版本/窑次戳列（IF NOT EXISTS 不支持 ADD COLUMN）。"""
+    have = {r[1] for r in c.execute("PRAGMA table_info(firings)").fetchall()}
+    if "point_version" not in have:
+        c.execute("ALTER TABLE firings ADD COLUMN point_version INTEGER NOT NULL DEFAULT 0")
+    if "run_stamp" not in have:
+        c.execute("ALTER TABLE firings ADD COLUMN run_stamp TEXT")
+        c.execute("UPDATE firings SET run_stamp=run_no WHERE run_stamp IS NULL")
+    seal_cols = {r[1] for r in c.execute("PRAGMA table_info(curve_seals)").fetchall()}
+    if "seal_generation" not in seal_cols:
+        c.execute("ALTER TABLE curve_seals ADD COLUMN seal_generation INTEGER NOT NULL DEFAULT 1")
+    if "point_version" not in seal_cols:
+        c.execute("ALTER TABLE curve_seals ADD COLUMN point_version INTEGER NOT NULL DEFAULT 0")
+    if "run_stamp" not in seal_cols:
+        c.execute("ALTER TABLE curve_seals ADD COLUMN run_stamp TEXT")
 
 
 def init_schema(conn: sqlite3.Connection | None = None) -> None:
@@ -67,9 +129,11 @@ def init_schema(conn: sqlite3.Connection | None = None) -> None:
           cart_id INTEGER NOT NULL REFERENCES carts(id),
           glaze_batch_id INTEGER REFERENCES glaze_batches(id),
           run_no TEXT UNIQUE NOT NULL,
+          run_stamp TEXT,
           state TEXT NOT NULL DEFAULT 'draft',
           sealed INTEGER NOT NULL DEFAULT 0,
           sealed_at TEXT,
+          point_version INTEGER NOT NULL DEFAULT 0,
           target_peak_c REAL NOT NULL,
           created_at TEXT NOT NULL,
           note TEXT DEFAULT ''
@@ -86,6 +150,9 @@ def init_schema(conn: sqlite3.Connection | None = None) -> None:
           id INTEGER PRIMARY KEY,
           firing_id INTEGER UNIQUE NOT NULL REFERENCES firings(id),
           seal_token TEXT NOT NULL,
+          seal_generation INTEGER NOT NULL DEFAULT 1,
+          point_version INTEGER NOT NULL DEFAULT 0,
+          run_stamp TEXT,
           point_count INTEGER NOT NULL,
           peak_c REAL NOT NULL,
           sealed_by TEXT NOT NULL,
@@ -163,6 +230,8 @@ def init_schema(conn: sqlite3.Connection | None = None) -> None:
         );
         """
     )
+    _migrate_columns(c)
+    c.executescript(_FREEZE_TRIGGERS)
     c.commit()
     if own:
         c.close()

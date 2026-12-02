@@ -1,0 +1,32 @@
+................                                                         [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.11/site-packages/starlette/testclient.py:40
+  /workspace/.venv/lib/python3.11/site-packages/starlette/testclient.py:40: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+tests/kf_f02_freeze_pt.py: 4 warnings
+tests/kf_f02_mirage_edit.py: 3 warnings
+tests/kf_f02_race_pt.py: 4 warnings
+tests/test_smoke.py: 5 warnings
+  /workspace/app.py:44: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+tests/kf_f02_freeze_pt.py: 4 warnings
+tests/kf_f02_mirage_edit.py: 3 warnings
+tests/kf_f02_race_pt.py: 4 warnings
+tests/test_smoke.py: 5 warnings
+  /workspace/.venv/lib/python3.11/site-packages/fastapi/applications.py:4495: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    return self.router.on_event(event_type)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+16 passed, 33 warnings in 8.81s

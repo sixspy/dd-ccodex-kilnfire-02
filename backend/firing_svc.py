@@ -7,7 +7,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from backend import auth, db
-from backend import kiln_svc, stubs_humidity, stubs_thermo
+from backend import kiln_svc, locks_svc, stubs_humidity, stubs_thermo
+from backend.curve_svc import assert_not_frozen
 
 router = APIRouter(prefix="/api/firings", tags=["firings"])
 
@@ -28,7 +29,9 @@ def list_firings(_user=Depends(auth.current_user)):
         items = db.rows(
             conn,
             """
-            SELECT f.*, k.code AS kiln_code, c.code AS cart_code, g.batch_no AS glaze_batch_no
+            SELECT f.*, k.code AS kiln_code, c.code AS cart_code, g.batch_no AS glaze_batch_no,
+              EXISTS(SELECT 1 FROM curve_seals s WHERE s.firing_id=f.id) AS has_seal,
+              COALESCE(f.run_stamp, f.run_no) AS run_stamp
             FROM firings f
             JOIN kilns k ON k.id=f.kiln_id
             JOIN carts c ON c.id=f.cart_id
@@ -36,6 +39,9 @@ def list_firings(_user=Depends(auth.current_user)):
             ORDER BY f.id DESC
             """,
         )
+        # 冻结口径由封存事实（封存旗标/封存戳）直给，前端不得自行猜测
+        for it in items:
+            it["edit_frozen"] = bool(it["sealed"] or it["has_seal"])
         return {"items": items}
     finally:
         conn.close()
@@ -68,14 +74,15 @@ def create_firing(body: FiringIn, user=Depends(auth.current_user)):
         now = datetime.now(timezone.utc).isoformat()
         cur = conn.execute(
             """
-            INSERT INTO firings(kiln_id, cart_id, glaze_batch_id, run_no, state, sealed,
+            INSERT INTO firings(kiln_id, cart_id, glaze_batch_id, run_no, run_stamp, state, sealed,
               target_peak_c, created_at, note)
-            VALUES (?,?,?,?, 'draft', 0, ?, ?, ?)
+            VALUES (?,?,?,?,?, 'draft', 0, ?, ?, ?)
             """,
             (
                 body.kiln_id,
                 body.cart_id,
                 body.glaze_batch_id,
+                body.run_no,
                 body.run_no,
                 body.target_peak_c,
                 now,
@@ -99,6 +106,14 @@ def start_firing(firing_id: int, user=Depends(auth.current_user)):
         row = db.one(conn, "SELECT * FROM firings WHERE id=?", (firing_id,))
         if not row:
             raise HTTPException(status_code=404, detail="窑次不存在")
+        # 改点闸（烧成侧）：已封存窑次状态机冻结，封存戳为唯一权威，空桩不参与
+        try:
+            assert_not_frozen(conn, row, user["username"])
+        except locks_svc.FreezeBlocked as blocked:
+            # 与曲线侧同口径：争用另册留痕，回 409，不进入状态机写
+            locks_svc.record_contention(conn, blocked.lock_key, blocked.actor, blocked.result)
+            conn.commit()
+            raise HTTPException(status_code=409, detail="曲线已封存，窑次状态机冻结") from blocked
         if row["state"] not in {"draft", "ready"}:
             raise HTTPException(status_code=400, detail="当前状态不可起烧")
         if not stubs_thermo.is_connected(conn):

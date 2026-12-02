@@ -122,46 +122,64 @@ def seed_if_empty(conn) -> None:
 
     stubs_thermo.ensure_row(conn)
     stubs_humidity.ensure_row(conn)
-    # sample firings
+    # sample firings —— 冷启一律先按未封落库，采点完成后再翻封存旗标，
+    # 否则 freeze_guard 触发器会把种子点当作封存后改点拦下
+    sealed_ids = {f["run_no"]: f for f in data.get("firings", []) if f.get("sealed")}
     for f in data.get("firings", []):
         conn.execute(
             """
-            INSERT INTO firings(kiln_id, cart_id, glaze_batch_id, run_no, state, sealed,
+            INSERT INTO firings(kiln_id, cart_id, glaze_batch_id, run_no, run_stamp, state, sealed,
               sealed_at, target_peak_c, created_at, note)
-            VALUES (?,?,?,?,?,?,?,?,?,?)
+            VALUES (?,?,?,?,?, ?, 0, ?, ?, ?, ?)
             """,
             (
                 f["kiln_id"],
                 f["cart_id"],
                 f.get("glaze_batch_id"),
                 f["run_no"],
+                f["run_no"],
                 f.get("state", "draft"),
-                1 if f.get("sealed") else 0,
                 f.get("sealed_at"),
                 f["target_peak_c"],
                 f["created_at"],
                 f.get("note", ""),
             ),
         )
+    # 已采点即由版本触发器推进测温点版本，封存行快照当前版本，供封存代次×点版本联查
+    point_versions: dict[int, int] = {}
     for p in data.get("curve_points", []):
         conn.execute(
             "INSERT INTO curve_points(firing_id, minute_offset, temp_c, source) VALUES (?,?,?,?)",
             (p["firing_id"], p["minute_offset"], p["temp_c"], p.get("source", "manual")),
         )
+        point_versions[p["firing_id"]] = point_versions.get(p["firing_id"], 0) + 1
     for s in data.get("seals", []):
+        fid = s["firing_id"]
+        firing = db.one(conn, "SELECT run_no, run_stamp FROM firings WHERE id=?", (fid,))
+        run_stamp = (firing and (firing["run_stamp"] or firing["run_no"])) or None
         conn.execute(
             """
-            INSERT INTO curve_seals(firing_id, seal_token, point_count, peak_c, sealed_by, sealed_at)
-            VALUES (?,?,?,?,?,?)
+            INSERT INTO curve_seals(firing_id, seal_token, seal_generation, point_version, run_stamp,
+              point_count, peak_c, sealed_by, sealed_at)
+            VALUES (?,?,?,?,?,?,?,?,?)
             """,
             (
-                s["firing_id"],
+                fid,
                 s["seal_token"],
+                s.get("seal_generation", 1),
+                point_versions.get(fid, 0),
+                run_stamp,
                 s["point_count"],
                 s["peak_c"],
                 s["sealed_by"],
                 s["sealed_at"],
             ),
+        )
+    # 点册与封存戳齐账后再钉封存旗标（甲路径：封存事实最后落定，之后触发器冻结写口）
+    for f in sealed_ids.values():
+        conn.execute(
+            "UPDATE firings SET sealed=1, state='sealed' WHERE run_no=?",
+            (f["run_no"],),
         )
 
 

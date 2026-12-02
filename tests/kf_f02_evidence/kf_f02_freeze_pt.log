@@ -1,0 +1,43 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.2, pytest-8.3.4, pluggy-1.7.0 -- /workspace/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /workspace
+configfile: pytest.ini
+plugins: anyio-4.16.0
+collecting ... collected 3 items
+
+tests/kf_f02_freeze_pt.py::test_fixture_sealed_curve_peak_still_editable_is_blocked PASSED [ 33%]
+tests/kf_f02_freeze_pt.py::test_sealed_curve_rejects_new_point_without_dirty_row PASSED [ 66%]
+tests/kf_f02_freeze_pt.py::test_seeded_sealed_firing_is_frozen_at_db_layer PASSED [100%]
+
+=============================== warnings summary ===============================
+.venv/lib/python3.11/site-packages/starlette/testclient.py:40
+  /workspace/.venv/lib/python3.11/site-packages/starlette/testclient.py:40: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+tests/kf_f02_freeze_pt.py::test_fixture_sealed_curve_peak_still_editable_is_blocked
+tests/kf_f02_freeze_pt.py::test_fixture_sealed_curve_peak_still_editable_is_blocked
+tests/kf_f02_freeze_pt.py::test_sealed_curve_rejects_new_point_without_dirty_row
+tests/kf_f02_freeze_pt.py::test_seeded_sealed_firing_is_frozen_at_db_layer
+  /workspace/app.py:44: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+tests/kf_f02_freeze_pt.py::test_fixture_sealed_curve_peak_still_editable_is_blocked
+tests/kf_f02_freeze_pt.py::test_fixture_sealed_curve_peak_still_editable_is_blocked
+tests/kf_f02_freeze_pt.py::test_sealed_curve_rejects_new_point_without_dirty_row
+tests/kf_f02_freeze_pt.py::test_seeded_sealed_firing_is_frozen_at_db_layer
+  /workspace/.venv/lib/python3.11/site-packages/fastapi/applications.py:4495: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    return self.router.on_event(event_type)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 3 passed, 9 warnings in 3.27s =========================

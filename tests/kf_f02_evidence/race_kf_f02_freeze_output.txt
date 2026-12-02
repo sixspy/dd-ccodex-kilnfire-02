@@ -1,0 +1,143 @@
+[round 00] seal=200 point=409 ok(互斥仲裁)
+[round 01] seal=200 point=409 ok(互斥仲裁)
+[round 02] seal=200 point=409 ok(互斥仲裁)
+[round 03] seal=200 point=409 ok(互斥仲裁)
+[round 04] seal=200 point=409 ok(互斥仲裁)
+[round 05] seal=200 point=409 ok(互斥仲裁)
+[round 06] seal=200 point=409 ok(互斥仲裁)
+[round 07] seal=200 point=409 ok(互斥仲裁)
+[round 08] seal=200 point=409 ok(互斥仲裁)
+[round 09] seal=200 point=409 ok(互斥仲裁)
+[round 10] seal=200 point=409 ok(互斥仲裁)
+[round 11] seal=200 point=409 ok(互斥仲裁)
+{
+  "base_url": "http://127.0.0.1:12640",
+  "rounds": 12,
+  "double_wins": 0,
+  "freeze_mutex_traces": 25,
+  "trace_sample": [
+    {
+      "id": 54,
+      "lock_key": "封存改点互斥#firing-29",
+      "actor": "firer",
+      "result": "lost",
+      "created_at": "2026-12-02T00:09:29.712701+00:00"
+    },
+    {
+      "id": 52,
+      "lock_key": "封存改点互斥",
+      "actor": "firer",
+      "result": "blocked",
+      "created_at": "2026-12-02T00:09:29.528121+00:00"
+    },
+    {
+      "id": 50,
+      "lock_key": "封存改点互斥",
+      "actor": "firer",
+      "result": "blocked",
+      "created_at": "2026-12-02T00:09:29.328894+00:00"
+    },
+    {
+      "id": 48,
+      "lock_key": "封存改点互斥",
+      "actor": "firer",
+      "result": "blocked",
+      "created_at": "2026-12-02T00:09:29.139604+00:00"
+    },
+    {
+      "id": 46,
+      "lock_key": "封存改点互斥",
+      "actor": "firer",
+      "result": "blocked",
+      "created_at": "2026-12-02T00:09:28.920875+00:00"
+    }
+  ],
+  "rounds_log": [
+    {
+      "round": 0,
+      "firing_id": 18,
+      "seal_status": 200,
+      "point_status": 409,
+      "double_win": false
+    },
+    {
+      "round": 1,
+      "firing_id": 19,
+      "seal_status": 200,
+      "point_status": 409,
+      "double_win": false
+    },
+    {
+      "round": 2,
+      "firing_id": 20,
+      "seal_status": 200,
+      "point_status": 409,
+      "double_win": false
+    },
+    {
+      "round": 3,
+      "firing_id": 21,
+      "seal_status": 200,
+      "point_status": 409,
+      "double_win": false
+    },
+    {
+      "round": 4,
+      "firing_id": 22,
+      "seal_status": 200,
+      "point_status": 409,
+      "double_win": false
+    },
+    {
+      "round": 5,
+      "firing_id": 23,
+      "seal_status": 200,
+      "point_status": 409,
+      "double_win": false
+    },
+    {
+      "round": 6,
+      "firing_id": 24,
+      "seal_status": 200,
+      "point_status": 409,
+      "double_win": false
+    },
+    {
+      "round": 7,
+      "firing_id": 25,
+      "seal_status": 200,
+      "point_status": 409,
+      "double_win": false
+    },
+    {
+      "round": 8,
+      "firing_id": 26,
+      "seal_status": 200,
+      "point_status": 409,
+      "double_win": false
+    },
+    {
+      "round": 9,
+      "firing_id": 27,
+      "seal_status": 200,
+      "point_status": 409,
+      "double_win": false
+    },
+    {
+      "round": 10,
+      "firing_id": 28,
+      "seal_status": 200,
+      "point_status": 409,
+      "double_win": false
+    },
+    {
+      "round": 11,
+      "firing_id": 29,
+      "seal_status": 200,
+      "point_status": 409,
+      "double_win": false
+    }
+  ],
+  "ts": "2026-12-02T08:09:29"
+}
+RESULT: PASS — 全程无双成，封存后禁改测温点成立

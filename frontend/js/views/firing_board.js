@@ -52,7 +52,7 @@ export function createFiringBoard() {
             <td>{{ it.id }}</td><td>{{ it.run_no }}</td>
             <td>{{ it.kiln_code }} / {{ it.cart_code }}</td>
             <td>{{ it.state }}</td>
-            <td :class="it.sealed ? 'tag-ok' : 'tag-bad'">{{ it.sealed ? '已封' : '未封' }}</td>
+            <td :class="it.edit_frozen ? 'tag-bad' : 'tag-ok'">{{ it.edit_frozen ? '已封·点冻结' : '未封·可采点' }}</td>
             <td>{{ it.target_peak_c }}</td>
             <td>
               <button class="ghost" @click="start(it.id)">起烧</button>
